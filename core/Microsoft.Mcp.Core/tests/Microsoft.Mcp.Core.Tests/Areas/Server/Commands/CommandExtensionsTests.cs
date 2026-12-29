@@ -219,6 +219,61 @@ public sealed class CommandExtensionsTests
         Assert.Equal("tag3", values[2]);
     }
 
+    [Theory]
+    [InlineData("""["a", 1]""", "a 1")]
+    [InlineData("""[5]""", "5")]
+    [InlineData("""[1.5, -2]""", "1.5 -2")]
+    [InlineData("""[true, false]""", "true false")]
+    [InlineData("""[{"a":1}]""", """{"a":1}""")]
+    public void TryParseFromDictionary_WithArrayOfNonStringItems_ConvertsEachItem(string json, string expected)
+    {
+        // Arrange
+        var command = new Command("test", "Test command");
+        var option = new Option<string>("--items") { Description = "Items option" };
+        command.Options.Add(option);
+
+        var arguments = new Dictionary<string, JsonElement>
+        {
+            ["items"] = JsonDocument.Parse(json).RootElement
+        };
+
+        // Act & Assert
+        Assert.True(command.TryParseFromDictionary(arguments, out var result, out var parseError));
+        Assert.Null(parseError);
+        Assert.NotNull(result);
+
+        Assert.Empty(result.Errors);
+        Assert.Equal(expected, result.GetValue(option));
+    }
+
+    [Fact]
+    public void TryParseFromDictionary_WithNumberArrayForCollectionOption_ParsesEachItem()
+    {
+        // Arrange
+        var command = new Command("test", "Test command");
+        var option = new Option<int[]>("--ports")
+        {
+            Description = "Ports option",
+            AllowMultipleArgumentsPerToken = true
+        };
+        command.Options.Add(option);
+
+        var arguments = new Dictionary<string, JsonElement>
+        {
+            ["ports"] = JsonSerializer.SerializeToElement(new[] { 80, 443 })
+        };
+
+        // Act & Assert
+        Assert.True(command.TryParseFromDictionary(arguments, out var result, out var parseError));
+        Assert.Null(parseError);
+        Assert.NotNull(result);
+
+        Assert.Empty(result.Errors);
+        var values = result.GetValue(option);
+        Assert.NotNull(values);
+        Assert.Equal([80, 443], values);
+    }
+
     [Fact]
     public void TryParseFromDictionary_WithNullValue_SkipsOption()
     {

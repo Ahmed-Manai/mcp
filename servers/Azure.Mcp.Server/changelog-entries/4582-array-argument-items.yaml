@@ -1,0 +1,3 @@
+changes:
+  - section: "Bugs Fixed"
+    description: "Fixed tool calls failing with a generic error instead of running when an array argument contains numbers, booleans or objects. Each item is now converted the same way as a single value of that kind."
